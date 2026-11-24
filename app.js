@@ -1,11 +1,71 @@
+const CURRENT_YEAR = new Date().getFullYear();
+
+const PERSON_DEFAULTS = {
+  a: {
+    birthYear: 1983,
+    workStartYear: 2007,
+    retirementAge: 65,
+    accountBalance: 50,
+    coefficient: 2.9,
+    futureContribution: 60,
+  },
+  b: {
+    birthYear: 1984,
+    workStartYear: 2007,
+    retirementAge: 55,
+    accountBalance: 30,
+    coefficient: 2,
+    futureContribution: 60,
+  },
+};
+
+function defaultPersonFields(person) {
+  const config = PERSON_DEFAULTS[person];
+  const currentAge = Math.max(18, CURRENT_YEAR - config.birthYear);
+  const paidYears = Math.max(0, CURRENT_YEAR - config.workStartYear);
+  return {
+    currentAge,
+    retirementAge: config.retirementAge,
+    stopWorkAge: currentAge,
+    accountBalance: config.accountBalance,
+    paidYears,
+    coefficient: config.coefficient,
+    futureContribution: config.futureContribution,
+  };
+}
+
 const PERSON_FIELDS = [
-  { key: "currentAge", label: "当前年龄", value: 43, min: 18, max: 75, step: 1, unit: "岁" },
-  { key: "retirementAge", label: "退休年龄", value: 60, min: 40, max: 75, step: 1, unit: "岁" },
-  { key: "stopWorkAge", label: "停止工作年龄", value: 43, min: 18, max: 75, step: 1, unit: "岁" },
+  {
+    key: "currentAge",
+    label: "当前年龄",
+    value: CURRENT_YEAR - PERSON_DEFAULTS.a.birthYear,
+    min: 18,
+    max: 75,
+    step: 1,
+    unit: "岁",
+  },
+  {
+    key: "retirementAge",
+    label: "退休年龄",
+    value: PERSON_DEFAULTS.a.retirementAge,
+    min: 40,
+    max: 75,
+    step: 1,
+    unit: "岁",
+  },
+  {
+    key: "stopWorkAge",
+    label: "停止工作年龄",
+    value: CURRENT_YEAR - PERSON_DEFAULTS.a.birthYear,
+    min: 18,
+    max: 75,
+    step: 1,
+    unit: "岁",
+  },
   {
     key: "accountBalance",
     label: "养老金账户余额",
-    value: 50,
+    value: PERSON_DEFAULTS.a.accountBalance,
     min: 0,
     max: 100,
     step: 0.5,
@@ -14,7 +74,7 @@ const PERSON_FIELDS = [
   {
     key: "paidYears",
     label: "已实际缴费年限",
-    value: 20,
+    value: Math.max(0, CURRENT_YEAR - PERSON_DEFAULTS.a.workStartYear),
     min: 0,
     max: 50,
     step: 0.25,
@@ -23,7 +83,7 @@ const PERSON_FIELDS = [
   {
     key: "coefficient",
     label: "历史统一缴费系数",
-    value: 2.9,
+    value: PERSON_DEFAULTS.a.coefficient,
     min: 0.3,
     max: 3,
     step: 0.01,
@@ -32,7 +92,7 @@ const PERSON_FIELDS = [
   {
     key: "futureContribution",
     label: "退休前缴费档位",
-    value: 60,
+    value: PERSON_DEFAULTS.a.futureContribution,
     unit: "%",
     choices: [0, 60, 70, 80, 90, 100, 150, 200, 250, 300],
   },
@@ -109,21 +169,11 @@ function createControl(field, person = null) {
 }
 
 function renderPersonControls() {
-  const personBDefaults = {
-    currentAge: 42,
-    retirementAge: 50,
-    stopWorkAge: 42,
-    accountBalance: 30,
-    paidYears: 20,
-    coefficient: 2,
-    futureContribution: 60,
-  };
   for (const person of ["a", "b"]) {
+    const defaults = defaultPersonFields(person);
     const fields = PERSON_FIELDS.map((field) => {
       const adjusted =
-        person === "b" && field.key in personBDefaults
-          ? { ...field, value: personBDefaults[field.key] }
-          : field;
+        field.key in defaults ? { ...field, value: defaults[field.key] } : field;
       return createControl(adjusted, person);
     });
     document.getElementById(`${person}-controls`).innerHTML = fields.join("");
@@ -446,7 +496,7 @@ function renderPension(person, pension) {
     <div class="pension-total">
       <span>预计退休首年月养老金</span>
       <strong>${formatMoney(pension.total, "元", 2)} / 月</strong>
-      <small>实际缴费指数 ${pension.z.toFixed(4)} · 退休时账户约 ${formatMoney(
+      <small>距退休 ${pension.yearsToRetirement} 年 · 实际缴费指数 ${pension.z.toFixed(4)} · 退休时账户约 ${formatMoney(
         pension.accountAtRetirement / 10000,
       )} · 实缴 ${pension.actualYears.toFixed(2)} 年</small>
     </div>
