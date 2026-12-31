@@ -191,12 +191,12 @@ function renderPhaseExpenseControls() {
           <div class="phase-expense-label">
             <label for="expense-phase-${index}">第 ${start}–${end} 年</label>
             <div class="number-wrap">
-              <input id="expense-phase-${index}" type="number" value="25"
+              <input id="expense-phase-${index}" type="number" value="20"
                 min="0" max="500" step="0.5" />
               <span>万</span>
             </div>
           </div>
-          <input data-sync="expense-phase-${index}" type="range" value="25"
+          <input data-sync="expense-phase-${index}" type="range" value="20"
             min="0" max="150" step="0.5" />
         </div>`;
     },
@@ -252,6 +252,10 @@ function handleInput(id) {
     }
   }
   calculate();
+}
+
+function isPersonEnabled(person) {
+  return document.getElementById(`${person}-enabled`)?.checked ?? true;
 }
 
 function getPerson(person) {
@@ -382,6 +386,9 @@ function contributionBase(coefficient, year) {
 }
 
 function flexibleEmploymentCost(pension, year) {
+  if (!pension.enabled) {
+    return { total: 0, pension: 0, medical: 0 };
+  }
   if (year < pension.yearsUntilStopWork || year >= pension.yearsToRetirement) {
     return { total: 0, pension: 0, medical: 0 };
   }
@@ -401,6 +408,7 @@ function flexibleEmploymentCost(pension, year) {
 }
 
 function calculatePension(person) {
+  const enabled = isPersonEnabled(person);
   const data = getPerson(person);
   const yearsToRetirement = Math.max(0, data.retirementAge - data.currentAge);
   const yearsUntilStopWork = Math.max(
@@ -422,6 +430,29 @@ function calculatePension(person) {
   );
   const actualYears = Math.max(0, data.paidYears + futurePaidYears);
   const totalYears = actualYears;
+  const retirementDivisor = divisorForAge(data.retirementAge);
+
+  if (!enabled) {
+    return {
+      ...data,
+      enabled: false,
+      yearsToRetirement,
+      yearsUntilStopWork,
+      retirementMonthlyWage,
+      z: 0,
+      indexSum: 0,
+      indexYears: 0,
+      allCoefficients,
+      actualYears: 0,
+      basic: 0,
+      accountPension: 0,
+      accountAtRetirement: 0,
+      accountContributions: [],
+      retirementDivisor,
+      futureCoefficients: [],
+      total: 0,
+    };
+  }
 
   const basic = ((retirementMonthlyWage + retirementMonthlyWage * z) / 2) * totalYears * 0.01;
 
@@ -439,10 +470,10 @@ function calculatePension(person) {
     futureCoefficients.forEach(() => accountContributions.push(0));
   }
 
-  const retirementDivisor = divisorForAge(data.retirementAge);
   const accountPension = account / retirementDivisor;
   return {
     ...data,
+    enabled: true,
     yearsToRetirement,
     yearsUntilStopWork,
     retirementMonthlyWage,
@@ -463,6 +494,23 @@ function calculatePension(person) {
 
 function renderPension(person, pension) {
   const resultElement = document.getElementById(`${person}-pension-result`);
+  if (!pension.enabled) {
+    resultElement.innerHTML = `
+      <div class="pension-total">
+        <span>预计退休首年月养老金</span>
+        <strong>已关闭（¥0 / 月）</strong>
+        <small>已设为 OFF · 不计算此人退休金，也不缴纳养老保险</small>
+      </div>
+      <div>
+        <span>基础养老金</span>
+        <strong>¥0</strong>
+      </div>
+      <div>
+        <span>个人账户养老金</span>
+        <strong>¥0</strong>
+      </div>`;
+    return;
+  }
   const calculationWasOpen =
     resultElement.querySelector(".calculation-process")?.open ?? false;
   const currentYear = new Date().getFullYear();
@@ -576,7 +624,7 @@ function buildProjection(pensions) {
     const expense = livingExpense + flexibleEmploymentExpense;
     let pensionIncome = 0;
     for (const pension of pensions) {
-      if (year >= pension.yearsToRetirement) {
+      if (pension.enabled && year >= pension.yearsToRetirement) {
         const yearsReceiving = year - pension.yearsToRetirement;
         pensionIncome +=
           (pension.total * 12 * (1 + inflation) ** yearsReceiving) / 10000;
@@ -616,6 +664,19 @@ function renderSummary(pensions) {
     `相当于今日 ${formatMoney(ending.realAssets)}`;
   document.getElementById("combined-pension").textContent =
     `${formatMoney(combinedPension, "元", 0)} / 月`;
+  const [pensionA, pensionB] = pensions;
+  const combinedNote = document.getElementById("combined-pension-note");
+  if (combinedNote) {
+    if (pensionA.enabled && pensionB.enabled) {
+      combinedNote.textContent = "夫妻合计（各自退休时口径）";
+    } else if (pensionA.enabled) {
+      combinedNote.textContent = "仅计入家庭成员一（成员二已关闭）";
+    } else if (pensionB.enabled) {
+      combinedNote.textContent = "仅计入家庭成员二（成员一已关闭）";
+    } else {
+      combinedNote.textContent = "两位成员均已关闭，不计入养老金";
+    }
+  }
   document.getElementById("real-return").textContent = `${realReturn.toFixed(2)}%`;
 
   const status = document.getElementById("sustainability");
@@ -825,6 +886,30 @@ function bindChartInteraction() {
 }
 
 function bindInterface() {
+  const supportsNativeSwitch = "switch" in HTMLInputElement.prototype;
+  const supportsHasSelector =
+    typeof CSS !== "undefined" && CSS.supports("selector(:has(*))");
+
+  document.querySelectorAll(".person-toggle").forEach((toggle) => {
+    if (!supportsNativeSwitch) {
+      toggle.setAttribute("role", "switch");
+      toggle.classList.add("is-switch-fallback");
+    }
+    const labelText = toggle.parentElement.querySelector(".member-switch-label");
+    const panel = toggle.closest(".person-panel");
+    const syncToggleUi = () => {
+      if (labelText) labelText.textContent = toggle.checked ? "ON" : "OFF";
+      if (!supportsHasSelector && panel) {
+        panel.classList.toggle("is-disabled", !toggle.checked);
+      }
+    };
+    syncToggleUi();
+    toggle.addEventListener("change", () => {
+      syncToggleUi();
+      calculate();
+    });
+  });
+
   document.querySelectorAll(".panel-toggle").forEach((button) => {
     button.addEventListener("click", () => {
       const content = document.getElementById(button.dataset.target);

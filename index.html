@@ -46,11 +46,11 @@
             <div class="control-label">
               <label for="savings">当前存款</label>
               <div class="number-wrap">
-                <input id="savings" type="number" value="700" min="0" max="10000" step="1" />
+                <input id="savings" type="number" value="650" min="0" max="10000" step="1" />
                 <span>万元</span>
               </div>
             </div>
-            <input data-sync="savings" type="range" value="700" min="0" max="3000" step="5" />
+            <input data-sync="savings" type="range" value="650" min="0" max="3000" step="5" />
           </div>
           <div class="control-card phase-expense-card">
             <div class="phase-expense-heading">
@@ -116,6 +116,18 @@
               <h2>养老金参数</h2>
             </div>
             <div class="person-title-actions">
+              <label class="member-switch" for="a-enabled">
+                <input
+                  id="a-enabled"
+                  class="person-toggle"
+                  type="checkbox"
+                  switch
+                  checked
+                  data-person="a"
+                  aria-label="启用家庭成员一"
+                />
+                <span class="member-switch-label" aria-hidden="true">ON</span>
+              </label>
               <button class="ghost-button panel-toggle" type="button" data-target="a-parameter-content">
                 展开参数
                 <span aria-hidden="true">⌄</span>
@@ -152,6 +164,18 @@
               <h2>养老金参数</h2>
             </div>
             <div class="person-title-actions">
+              <label class="member-switch" for="b-enabled">
+                <input
+                  id="b-enabled"
+                  class="person-toggle"
+                  type="checkbox"
+                  switch
+                  checked
+                  data-person="b"
+                  aria-label="启用家庭成员二"
+                />
+                <span class="member-switch-label" aria-hidden="true">ON</span>
+              </label>
               <button class="ghost-button panel-toggle" type="button" data-target="b-parameter-content">
                 展开参数
                 <span aria-hidden="true">⌄</span>
@@ -195,7 +219,7 @@
         <article class="metric">
           <p>退休后首年月养老金</p>
           <strong id="combined-pension">—</strong>
-          <span>夫妻合计（各自退休时口径）</span>
+          <span id="combined-pension-note">夫妻合计（各自退休时口径）</span>
         </article>
         <article class="metric">
           <p>当前净实际收益率</p>

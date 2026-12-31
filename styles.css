@@ -358,6 +358,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .person-title {
   justify-content: flex-start;
+  flex-wrap: wrap;
   margin-bottom: 22px;
 }
 
@@ -367,12 +368,124 @@ input[type="range"]::-webkit-slider-thumb {
 
 .person-title-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 7px;
   margin-left: auto;
 }
 
 .person-title-actions .ghost-button {
   margin-left: 0;
+}
+
+.member-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid rgba(30, 114, 85, 0.28);
+  border-radius: 11px;
+  color: var(--green-dark);
+  background: rgba(220, 236, 228, 0.65);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.member-switch-label {
+  min-width: 24px;
+  text-align: center;
+}
+
+.person-toggle {
+  accent-color: var(--green);
+  margin: 0;
+  cursor: pointer;
+}
+
+.person-toggle:focus-visible {
+  outline: 3px solid var(--green-dark);
+  outline-offset: 3px;
+}
+
+.person-toggle.is-switch-fallback {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #b9c1bc;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background-color 0.2s ease;
+}
+
+.person-toggle.is-switch-fallback::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s ease;
+}
+
+.person-toggle.is-switch-fallback:checked {
+  background: var(--green);
+}
+
+.person-toggle.is-switch-fallback:checked::before {
+  transform: translateX(14px);
+}
+
+.person-panel:has(.person-toggle:not(:checked)) .avatar {
+  background: #9fa7a2;
+}
+
+.person-panel:has(.person-toggle:not(:checked)) .member-switch {
+  border-color: var(--line);
+  color: var(--muted);
+  background: rgba(23, 37, 31, 0.05);
+}
+
+.person-panel:has(.person-toggle:not(:checked)) .person-controls,
+.person-panel:has(.person-toggle:not(:checked)) .coefficient-details {
+  opacity: 0.55;
+}
+
+.person-panel:has(.person-toggle:not(:checked)) .pension-result .pension-total {
+  background: #7c8781;
+}
+
+@supports not selector(:has(*)) {
+  .person-panel.is-disabled .avatar {
+    background: #9fa7a2;
+  }
+
+  .person-panel.is-disabled .member-switch {
+    border-color: var(--line);
+    color: var(--muted);
+    background: rgba(23, 37, 31, 0.05);
+  }
+
+  .person-panel.is-disabled .person-controls,
+  .person-panel.is-disabled .coefficient-details {
+    opacity: 0.55;
+  }
+
+  .person-panel.is-disabled .pension-result .pension-total {
+    background: #7c8781;
+  }
 }
 
 .person-title .section-kicker {
